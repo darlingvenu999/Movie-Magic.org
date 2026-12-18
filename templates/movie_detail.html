@@ -1,0 +1,783 @@
+{% extends "base.html" %}
+{% block title %}{{ movie.title }} — Book 3D Show | Movie Magic{% endblock %}
+
+{% block extra_css %}
+<style>
+  .detail-layout {
+    display: grid;
+    grid-template-columns: 1.65fr 0.95fr;
+    gap: 26px;
+    align-items: start;
+  }
+
+  .movie-banner-3d {
+    margin-bottom: 24px;
+    border-radius: 24px;
+    padding: 26px 28px;
+    background: linear-gradient(135deg, rgba(19, 23, 46, 0.88), rgba(8, 10, 21, 0.94));
+    border: 1px solid rgba(245, 197, 24, 0.3);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+    display: grid;
+    grid-template-columns: 205px 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .banner-poster-img {
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+    border-radius: 16px;
+    border: 1.5px solid rgba(245, 197, 24, 0.45);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    display: block;
+  }
+
+  .show-options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .show-select-label {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .show-select {
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(6, 8, 18, 0.88);
+    border: 1px solid rgba(245, 197, 24, 0.28);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .show-select:focus {
+    border-color: var(--gold-primary);
+  }
+
+  .showtime-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .st-btn {
+    padding: 10px 16px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 0.86rem;
+    color: #e2e8f0;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .st-btn:hover {
+    transform: translateY(-3px) scale(1.05);
+    border-color: var(--gold-primary);
+    color: var(--gold-bright);
+  }
+
+  .st-btn.active {
+    background: linear-gradient(135deg, var(--gold-bright), var(--gold-primary));
+    color: #09090f;
+    border-color: transparent;
+    box-shadow: 0 10px 26px rgba(245, 197, 24, 0.42);
+  }
+
+  /* 3D Auditorium Stage */
+  .auditorium-panel {
+    border-radius: 26px;
+    padding: 24px;
+    background: radial-gradient(circle at 50% 10%, rgba(28, 32, 66, 0.9), rgba(7, 8, 17, 0.96));
+    border: 1px solid rgba(245, 197, 24, 0.26);
+    box-shadow: 0 30px 70px rgba(0, 0, 0, 0.75);
+    overflow: hidden;
+  }
+
+  .cam-controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+
+  .cam-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .cam-pill {
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #cbd5e1;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    cursor: pointer;
+    transition: all 0.28s ease;
+  }
+
+  .cam-pill:hover, .cam-pill.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--cyan-glow);
+    color: #e0f2fe;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+  }
+
+  .stage-3d-viewport {
+    perspective: 1150px;
+    padding: 16px 6px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: auto;
+  }
+
+  .auditorium-3d-world {
+    width: 100%;
+    max-width: 720px;
+    transform-style: preserve-3d;
+    transform: rotateX(28deg) rotateY(0deg);
+    transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .cinema-screen-wrap {
+    margin-bottom: 34px;
+    text-align: center;
+    transform: translateZ(26px);
+  }
+
+  .cinema-screen {
+    height: 36px;
+    width: 88%;
+    margin: 0 auto;
+    border-radius: 50% / 100% 100% 0 0;
+    border-top: 5px solid var(--gold-bright);
+    background: linear-gradient(180deg, rgba(255, 229, 143, 0.42), rgba(56, 189, 248, 0.12) 45%, transparent 100%);
+    box-shadow: 0 -10px 45px rgba(245, 197, 24, 0.55), 0 18px 50px rgba(56, 189, 248, 0.18);
+  }
+
+  .screen-label {
+    font-size: 0.72rem;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin-top: 6px;
+    font-weight: 700;
+  }
+
+  .seat-matrix {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    transform-style: preserve-3d;
+  }
+
+  .tier-row-banner {
+    text-align: center;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--gold-bright);
+    margin: 6px 0 2px;
+  }
+
+  .seat-row-3d {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transform-style: preserve-3d;
+    transition: transform 0.35s ease;
+  }
+
+  .row-badge {
+    width: 28px;
+    text-align: center;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+
+  .row-badge.gold { color: var(--gold-primary); }
+  .row-badge.vip { color: var(--crimson-bright); }
+
+  .aisle-gap { width: 26px; position: relative; }
+
+  .aisle-gap::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: -5px;
+    bottom: -5px;
+    width: 2px;
+    background: rgba(245, 197, 24, 0.18);
+    transform: translateX(-50%);
+  }
+
+  .seat-3d {
+    position: relative;
+    width: 40px;
+    height: 38px;
+    border-radius: 10px 10px 6px 6px;
+    border: 1.5px solid rgba(56, 189, 248, 0.55);
+    background: linear-gradient(180deg, rgba(30, 58, 138, 0.85), rgba(15, 23, 42, 0.95));
+    color: #e0f2fe;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.7rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transform-style: preserve-3d;
+    box-shadow: 0 6px 0 #091124, 0 10px 18px rgba(0, 0, 0, 0.55);
+    transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .seat-3d::before {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 5px;
+    right: 5px;
+    height: 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.16);
+    pointer-events: none;
+  }
+
+  .seat-3d.tier-gold {
+    border-color: rgba(245, 197, 24, 0.58);
+    background: linear-gradient(180deg, rgba(120, 82, 16, 0.78), rgba(28, 22, 10, 0.95));
+    color: #fef3c7;
+    box-shadow: 0 6px 0 #2b1b04, 0 10px 18px rgba(245, 197, 24, 0.16);
+  }
+
+  .seat-3d.vip {
+    border-color: rgba(251, 113, 133, 0.72);
+    background: linear-gradient(180deg, rgba(159, 18, 57, 0.88), rgba(66, 9, 26, 0.96));
+    color: #ffe4e6;
+    box-shadow: 0 6px 0 #310715, 0 10px 18px rgba(225, 29, 72, 0.25);
+  }
+
+  .seat-3d:not(.booked):hover {
+    transform: translateZ(18px) translateY(-5px) scale(1.16);
+    border-color: var(--gold-bright);
+    box-shadow: 0 10px 0 #713f12, 0 18px 28px rgba(245, 197, 24, 0.4);
+    z-index: 5;
+  }
+
+  .seat-3d.selected {
+    background: linear-gradient(180deg, #fff1a8, #f5c518 65%, #b45309) !important;
+    border-color: #fffbe6 !important;
+    color: #09090f !important;
+    transform: translateZ(20px) translateY(-6px) scale(1.12);
+    box-shadow: 0 8px 0 #78350f, 0 0 24px rgba(245, 197, 24, 0.75) !important;
+  }
+
+  .seat-3d.booked {
+    background: rgba(30, 41, 59, 0.45);
+    border-color: rgba(148, 163, 184, 0.22);
+    color: rgba(148, 163, 184, 0.45);
+    box-shadow: 0 3px 0 #090d16;
+    cursor: not-allowed;
+    text-decoration: line-through;
+  }
+
+  .seat-legend {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-size: 0.8rem;
+    color: var(--text-secondary);
+  }
+
+  .legend-item { display: flex; align-items: center; gap: 8px; }
+  .legend-box { width: 18px; height: 18px; border-radius: 5px; }
+
+  .checkout-card-3d {
+    position: sticky;
+    top: 96px;
+    border-radius: 24px;
+    padding: 24px;
+    background: linear-gradient(155deg, rgba(22, 25, 50, 0.92), rgba(9, 11, 22, 0.96));
+    border: 1.5px solid rgba(245, 197, 24, 0.38);
+    box-shadow: 0 28px 65px rgba(0, 0, 0, 0.72);
+    transform-style: preserve-3d;
+  }
+
+  .selected-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-height: 40px;
+    margin: 12px 0;
+  }
+
+  .selected-seat-pill {
+    padding: 6px 12px;
+    border-radius: 10px;
+    background: rgba(245, 197, 24, 0.16);
+    border: 1px solid rgba(245, 197, 24, 0.5);
+    color: var(--gold-bright);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 0;
+    font-size: 0.88rem;
+    color: #cbd5e1;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.09);
+  }
+
+  .summary-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 14px 0 16px;
+    font-size: 1.15rem;
+    font-weight: 800;
+    color: #fff;
+  }
+
+  @media (max-width: 1024px) {
+    .detail-layout { grid-template-columns: 1fr; }
+    .movie-banner-3d { grid-template-columns: 1fr; }
+    .checkout-card-3d { position: static; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 16px;">
+  <a href="{{ url_for('index', city=selected_city) }}" class="btn-glass" style="padding: 8px 16px; font-size: 0.85rem;">
+    &larr; Back to Pan-Indian Movies
+  </a>
+</div>
+
+<section class="movie-banner-3d" data-3d-reveal>
+  <div>
+    <img
+      class="banner-poster-img"
+      src="{{ movie.poster_url }}"
+      data-fallback-src="{{ movie.fallback_poster_url }}"
+      data-title="{{ movie.title }}"
+      data-industry="{{ movie.industry }}"
+      alt="{{ movie.title }} Official Poster"
+      referrerpolicy="no-referrer"
+      onerror="handlePosterFallback(this)"
+    />
+  </div>
+
+  <div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+      <span class="badge-glass badge-gold">&#9733; {{ movie.imdb_score }} ({{ movie.votes }})</span>
+      <span class="badge-glass">{{ movie.certificate }} &bull; {{ movie.duration }}</span>
+      <span class="badge-glass">{{ movie.industry }}</span>
+      <span class="badge-glass">{{ movie.year }}</span>
+    </div>
+
+    <h1 style="font-family:'Cinzel',serif; font-size:clamp(1.6rem, 3vw, 2.4rem); font-weight:800; color:#fff; margin-bottom:6px;">
+      {{ movie.title }}
+    </h1>
+    <p style="color:var(--gold-bright); font-style:italic; margin-bottom:8px;">
+      "{{ movie.tagline }}"
+    </p>
+    <p style="color:#94a3b8; font-size:0.9rem; margin-bottom:10px;">
+      <strong>Director:</strong> {{ movie.director }} &bull; <strong>Cast:</strong> {{ movie.cast }}
+    </p>
+    <p style="color:#cbd5e1; line-height:1.6; max-width:740px; margin-bottom:14px;">
+      {{ movie.description }}
+    </p>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; font-size:0.86rem; color:#e2e8f0;">
+      <span class="meta-tag">&#128205; {{ selected_city }}</span>
+      <span class="meta-tag">&#127963; {{ selected_theater.name }} ({{ selected_theater.screen }})</span>
+      <span class="meta-tag" style="color:#6ee7b7; border-color:rgba(16,185,129,0.4);">
+        {{ available_count }} / {{ total_seats }} Seats Available
+      </span>
+    </div>
+
+    <!-- Configurable Indian City, Multiplex, Format & Language Controls -->
+    <form method="GET" action="{{ url_for('movie_detail', movie_id=movie.movie_id) }}" id="show-config-form" class="show-options-grid">
+      <input type="hidden" name="showtime" value="{{ selected_showtime }}" />
+      <label class="show-select-label">
+        <span>Indian City</span>
+        <select name="city" class="show-select" onchange="this.form.submit()">
+          {% for c in cities %}
+            <option value="{{ c }}" {% if c == selected_city %}selected{% endif %}>{{ c }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="show-select-label">
+        <span>Indian Multiplex</span>
+        <select name="theater_id" class="show-select" onchange="this.form.submit()">
+          {% for th in city_theaters %}
+            <option value="{{ th.id }}" {% if th.id == selected_theater.id %}selected{% endif %}>
+              {{ th.name }} ({{ th.screen }})
+            </option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="show-select-label">
+        <span>Format</span>
+        <select name="format" class="show-select" onchange="this.form.submit()">
+          {% for fmt in format_options %}
+            <option value="{{ fmt }}" {% if fmt == selected_format %}selected{% endif %}>{{ fmt }}</option>
+          {% endfor %}
+        </select>
+      </label>
+
+      <label class="show-select-label">
+        <span>Audio Language</span>
+        <select id="language-picker" name="language" class="show-select" onchange="document.getElementById('hidden-language-input').value=this.value">
+          {% for lang in language_options %}
+            <option value="{{ lang }}" {% if lang == selected_language %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </label>
+    </form>
+
+    <div class="showtime-bar">
+      {% for st in showtimes %}
+        <a
+          href="{{ url_for('movie_detail', movie_id=movie.movie_id, city=selected_city, theater_id=selected_theater.id, showtime=st, format=selected_format, language=selected_language) }}"
+          class="st-btn {% if st == selected_showtime %}active{% endif %}"
+        >
+          &#128338; {{ st }} IST
+        </a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="detail-layout">
+  <!-- LEFT: 3D INTERACTIVE AUDITORIUM -->
+  <section class="auditorium-panel" data-3d-reveal>
+    <div class="cam-controls">
+      <div>
+        <h2 style="font-family:'Cinzel',serif; font-size:1.25rem; color:#fff;">
+          Interactive 3D Auditorium &bull; {{ selected_format }}
+        </h2>
+        <span style="font-size:0.8rem; color:var(--text-secondary);">
+          Silver &#8377;{{ tiers.silver }} &bull; Gold Exec &#8377;{{ tiers.gold }} &bull; Platinum Recliner &#8377;{{ tiers.platinum }}
+        </span>
+      </div>
+
+      <div class="cam-pills">
+        <button type="button" class="cam-pill active" onclick="setCameraView('stadium', this)">3D Stadium</button>
+        <button type="button" class="cam-pill" onclick="setCameraView('balcony', this)">Balcony Top</button>
+        <button type="button" class="cam-pill" onclick="setCameraView('front', this)">Front Immersion</button>
+        <button type="button" class="cam-pill" onclick="setCameraView('free', this)">Mouse Orbit</button>
+      </div>
+    </div>
+
+    <div class="stage-3d-viewport" id="stage-viewport">
+      <div class="auditorium-3d-world" id="auditorium-world">
+        <div class="cinema-screen-wrap">
+          <div class="cinema-screen"></div>
+          <div class="screen-label">ALL EYES THIS WAY &bull; DOLBY ATMOS {{ selected_format|upper }} SCREEN</div>
+        </div>
+
+        <div class="seat-matrix">
+          {% for row_obj in seat_grid %}
+            {% if row_obj.row == 'A' %}
+              <div class="tier-row-banner" style="color:#7dd3fc;">SILVER (A&ndash;C) &bull; &#8377;{{ tiers.silver }}</div>
+            {% elif row_obj.row == 'D' %}
+              <div class="tier-row-banner" style="color:#fde68a;">GOLD EXECUTIVE (D&ndash;F) &bull; &#8377;{{ tiers.gold }}</div>
+            {% elif row_obj.row == 'G' %}
+              <div class="tier-row-banner" style="color:#fda4af;">PLATINUM LUXURY RECLINER (G&ndash;H) &bull; &#8377;{{ tiers.platinum }}</div>
+            {% endif %}
+
+            {% set tier_z = loop.index0 * 6 %}
+            <div class="seat-row-3d" style="transform: translateZ({{ tier_z }}px);">
+              <span class="row-badge {% if row_obj.is_vip %}vip{% elif row_obj.tier_key == 'gold' %}gold{% endif %}">{{ row_obj.row }}</span>
+
+              {% for seat in row_obj.seats %}
+                <button
+                  type="button"
+                  class="seat-3d {% if seat.is_vip %}vip{% elif seat.tier_key == 'gold' %}tier-gold{% endif %} {% if seat.booked %}booked{% endif %}"
+                  data-seat-id="{{ seat.id }}"
+                  data-seat-price="{{ seat.price }}"
+                  data-seat-tier="{{ seat.tier }}"
+                  {% if seat.booked %}disabled title="Seat {{ seat.id }} is already booked"{% else %}title="Seat {{ seat.id }} ({{ seat.tier }}) — ₹{{ seat.price }}"{% endif %}
+                >
+                  {{ seat.number }}
+                </button>
+                {% if seat.aisle_after %}
+                  <div class="aisle-gap"></div>
+                {% endif %}
+              {% endfor %}
+
+              <span class="row-badge {% if row_obj.is_vip %}vip{% elif row_obj.tier_key == 'gold' %}gold{% endif %}">{{ row_obj.row }}</span>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div class="seat-legend">
+      <div class="legend-item">
+        <span class="legend-box" style="background:linear-gradient(180deg, rgba(30,58,138,0.9), #0f172a); border:1px solid #38bdf8;"></span>
+        <span>Silver (&#8377;{{ tiers.silver }})</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-box" style="background:linear-gradient(180deg, rgba(120,82,16,0.85), #1c160a); border:1px solid #f5c518;"></span>
+        <span>Gold Exec (&#8377;{{ tiers.gold }})</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-box" style="background:linear-gradient(180deg, rgba(159,18,57,0.9), #42091a); border:1px solid #fb7185;"></span>
+        <span>Platinum Recliner (&#8377;{{ tiers.platinum }})</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-box" style="background:linear-gradient(180deg, #fff1a8, #f5c518); border:1px solid #fff;"></span>
+        <span>Selected</span>
+      </div>
+      <div class="legend-item">
+        <span class="legend-box" style="background:rgba(30,41,59,0.5); border:1px solid rgba(148,163,184,0.3);"></span>
+        <span>Occupied</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIGHT: INDIAN TICKET SUMMARY & CHECKOUT -->
+  <aside class="checkout-card-3d" data-3d-reveal>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <span class="badge-glass badge-gold">&#127470;&#127475; INDIAN TICKET SUMMARY</span>
+      <span style="font-size:0.78rem; color:#38bdf8; font-weight:700;">{{ selected_showtime }} IST</span>
+    </div>
+
+    <h3 style="font-family:'Cinzel',serif; font-size:1.32rem; color:#fff;">
+      {{ movie.title }}
+    </h3>
+    <p style="font-size:0.82rem; color:var(--text-secondary); margin-bottom:14px;">
+      {{ selected_theater.name }} &bull; {{ selected_city }}
+    </p>
+
+    <div style="font-size:0.78rem; text-transform:uppercase; letter-spacing:1px; color:var(--text-secondary); font-weight:700;">
+      Selected Seats
+    </div>
+    <div class="selected-pills" id="selected-pills">
+      <span style="font-size:0.85rem; color:var(--text-secondary); font-style:italic;">
+        Click seats in the 3D hall to select...
+      </span>
+    </div>
+
+    <div class="summary-line">
+      <span>Ticket Base Fare (<span id="summary-count">0</span>)</span>
+      <strong id="inv-subtotal">&#8377;0</strong>
+    </div>
+    <div class="summary-line">
+      <span>Indian GST (12% / 18%)</span>
+      <strong id="inv-gst">&#8377;0</strong>
+    </div>
+    <div class="summary-line">
+      <span>Convenience Fee + GST</span>
+      <strong id="inv-conv">&#8377;0</strong>
+    </div>
+    <div class="summary-line">
+      <span>Email Alert (Amazon SNS)</span>
+      <strong style="color:#6ee7b7;">Included</strong>
+    </div>
+
+    <div class="summary-total">
+      <span>Payable Total</span>
+      <span style="color:var(--gold-primary); font-size:1.5rem;" id="summary-total">&#8377;0</span>
+    </div>
+
+    <form method="POST" action="{{ url_for('book_tickets', movie_id=movie.movie_id) }}" id="booking-form">
+      <input type="hidden" name="city" value="{{ selected_city }}" />
+      <input type="hidden" name="theater_id" value="{{ selected_theater.id }}" />
+      <input type="hidden" name="theater_name" value="{{ selected_theater.name }}" />
+      <input type="hidden" name="showtime" value="{{ selected_showtime }}" />
+      <input type="hidden" name="cinema_format" value="{{ selected_format }}" />
+      <input type="hidden" name="selected_language" id="hidden-language-input" value="{{ selected_language }}" />
+      <input type="hidden" name="selected_seats" id="selected-seats-input" value="" />
+
+      <label class="show-select-label" style="margin-bottom:14px;">
+        <span>Indian Payment Mode</span>
+        <select name="payment_method" class="show-select">
+          <option value="UPI (GPay / PhonePe / BHIM)">UPI (GPay / PhonePe / BHIM)</option>
+          <option value="RuPay / Visa / Mastercard">RuPay / Visa / Mastercard</option>
+          <option value="Indian NetBanking (SBI / HDFC / ICICI)">Indian NetBanking (SBI / HDFC / ICICI)</option>
+        </select>
+      </label>
+
+      {% if current_user %}
+        <button type="submit" class="btn-magic" id="confirm-book-btn" style="width:100%;" disabled>
+          &#127915; Confirm &amp; Pay &#8377;0
+        </button>
+      {% else %}
+        <a href="{{ url_for('login', next=request.full_path) }}" class="btn-crimson" style="width:100%;">
+          Sign In to Complete Booking
+        </a>
+      {% endif %}
+    </form>
+  </aside>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  function handlePosterFallback(img) {
+    const stage = parseInt(img.dataset.fbStage || "0", 10);
+    if (stage === 0 && img.dataset.fallbackSrc) {
+      img.dataset.fbStage = "1";
+      img.src = img.dataset.fallbackSrc;
+      return;
+    }
+    img.onerror = null;
+    const title = (img.dataset.title || "Movie Magic").replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="600" viewBox="0 0 400 600">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#141836"/><stop offset="55%" stop-color="#3a0a1c"/><stop offset="100%" stop-color="#070812"/></linearGradient></defs>
+      <rect width="400" height="600" fill="url(#g)"/>
+      <text x="200" y="295" text-anchor="middle" fill="#ffffff" font-family="Georgia,serif" font-size="22" font-weight="bold">${title}</text>
+      <text x="200" y="335" text-anchor="middle" fill="#f5c518" font-family="sans-serif" font-size="13">MOVIE MAGIC PAN-INDIA</text>
+    </svg>`;
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+  }
+
+  const world = document.getElementById("auditorium-world");
+  const viewport = document.getElementById("stage-viewport");
+  let orbitMode = false;
+
+  function setCameraView(mode, btn) {
+    document.querySelectorAll(".cam-pill").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    orbitMode = (mode === "free");
+
+    if (mode === "stadium") {
+      world.style.transform = "rotateX(28deg) rotateY(0deg) scale(1)";
+    } else if (mode === "balcony") {
+      world.style.transform = "rotateX(50deg) rotateY(0deg) scale(0.92)";
+    } else if (mode === "front") {
+      world.style.transform = "rotateX(14deg) rotateY(0deg) translateZ(35px) scale(1.04)";
+    }
+  }
+
+  viewport.addEventListener("mousemove", (e) => {
+    if (!orbitMode) return;
+    const rect = viewport.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width - 0.5;
+    const y = (e.clientY - rect.top) / rect.height - 0.5;
+    world.style.transform = `rotateX(${28 - y * 28}deg) rotateY(${x * 34}deg)`;
+  });
+
+  // Seat Selection & Indian GST Invoice State
+  const CONV_FEE_PER_TICKET = {{ convenience_fee_per_ticket }};
+  const selectedMap = new Map();
+  const pillsContainer = document.getElementById("selected-pills");
+  const countEl = document.getElementById("summary-count");
+  const subtotalEl = document.getElementById("inv-subtotal");
+  const gstEl = document.getElementById("inv-gst");
+  const convEl = document.getElementById("inv-conv");
+  const totalEl = document.getElementById("summary-total");
+  const hiddenInput = document.getElementById("selected-seats-input");
+  const submitBtn = document.getElementById("confirm-book-btn");
+
+  function renderSelectionSummary() {
+    const entries = Array.from(selectedMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+    if (entries.length === 0) {
+      pillsContainer.innerHTML = '<span style="font-size:0.85rem; color:var(--text-secondary); font-style:italic;">Click seats in the 3D hall to select...</span>';
+      countEl.textContent = "0";
+      subtotalEl.textContent = "₹0";
+      gstEl.textContent = "₹0";
+      convEl.textContent = "₹0";
+      totalEl.textContent = "₹0";
+      hiddenInput.value = "";
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = "🎟️ Confirm & Pay ₹0";
+      }
+      return;
+    }
+
+    let subtotal = 0;
+    let gstTotal = 0;
+    pillsContainer.innerHTML = "";
+    const ids = [];
+
+    entries.forEach(([id, info]) => {
+      ids.push(id);
+      subtotal += info.price;
+      gstTotal += Math.round(info.price * (info.price > 100 ? 0.18 : 0.12));
+
+      const pill = document.createElement("span");
+      pill.className = "selected-seat-pill";
+      pill.textContent = `${id} (₹${info.price})`;
+      pillsContainer.appendChild(pill);
+    });
+
+    const conv = entries.length * CONV_FEE_PER_TICKET;
+    const convGst = Math.round(conv * 0.18);
+    const convTotal = conv + convGst;
+    const grandTotal = subtotal + gstTotal + convTotal;
+
+    countEl.textContent = String(entries.length);
+    subtotalEl.textContent = `₹${subtotal}`;
+    gstEl.textContent = `₹${gstTotal}`;
+    convEl.textContent = `₹${convTotal}`;
+    totalEl.textContent = `₹${grandTotal}`;
+    hiddenInput.value = ids.join(",");
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = `🎟️ Confirm & Pay ₹${grandTotal}`;
+    }
+  }
+
+  document.querySelectorAll(".seat-3d:not(.booked)").forEach((seatBtn) => {
+    seatBtn.addEventListener("click", () => {
+      const id = seatBtn.dataset.seatId;
+      const price = parseInt(seatBtn.dataset.seatPrice, 10);
+      const tier = seatBtn.dataset.seatTier;
+
+      if (selectedMap.has(id)) {
+        selectedMap.delete(id);
+        seatBtn.classList.remove("selected");
+      } else {
+        if (selectedMap.size >= 10) {
+          alert("You can select up to 10 seats per booking.");
+          return;
+        }
+        selectedMap.set(id, { price, tier });
+        seatBtn.classList.add("selected");
+        const rect = seatBtn.getBoundingClientRect();
+        if (typeof spawnButtonSparkles === "function") {
+          spawnButtonSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+      }
+      renderSelectionSummary();
+    });
+  });
+</script>
+{% endblock %}
